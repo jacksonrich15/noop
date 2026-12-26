@@ -445,9 +445,7 @@ struct BackfillContinuation {
         // Stop and let the periodic floor retry; a real backlog pass persists new rows so this only bites the
         // empty/dup spin.
         guard persistedSensorRows else { return false }
-        // 3c (#1992): the strap's own ring backlog, read by GET_DATA_RANGE at the start of THIS pass, says
-        // nothing is pending: stop. A 5/MG reply carries no timestamp, so 2a can never fire there and 2b
-        // alone would keep re-kicking while rows persist. nil = not read this pass = unchanged behaviour.
+        // 3c: the current 5/MG pass reports no remaining backlog.
         if strapPagesBehind == 0 { return false }
         // #928: a strap clock set in the FUTURE makes "newest" read ahead of ANY real frontier, so 2a
         // would report backlog forever and drive up to the full cap in EMPTY offloads on every connect.
@@ -2205,7 +2203,7 @@ public final class BLEManager: NSObject, ObservableObject {
         guard let registry = registryStore, let rows = try? registry.all() else { return }
         guard let resolved = SourceIdentity.resolve(address: peripheral.identifier.uuidString,
                                                     rows: rows, currentId: deviceId) else { return }
-        log("Attributing this link to \(resolved) — the strap that connected, not the active device (#1881)")
+        log("Attributing this link to its matching WHOOP registry row (#1881)")
         setActiveDeviceId(resolved)
     }
 
@@ -2658,9 +2656,8 @@ public final class BLEManager: NSObject, ObservableObject {
         state.r22FlagsAccepted = 0
         state.deepPacketsThisSession = 0
         historicalAckLogCounter = 0
-        // #1992: like the official app, read the ring backlog before each 5/MG continuation pass so the
-        // auto-continue decision can see "0 pages behind". Read-only; the connect pass already has one.
-        if isWhoop5 && consecutiveAutoContinues > 0 {
+        // #1992: refresh each pass, including periodic syncs. A stale zero can stop a later drain.
+        if isWhoop5 {
             pagesBehindThisPass = nil
             send(.getDataRange)
         }
@@ -7266,17 +7263,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         DataRange.oldestUnix(from: frame)
     }
 
-    /// #695: process a GET_DATA_RANGE COMMAND_RESPONSE — the #451 raw dump, the #689 pagesBehind backlog, and
-    /// the strap's newest/oldest banked window. Shared by the WHOOP4 case (cmdOff 6, `feedsSync: true`) and the
-    /// 5/MG case (cmdOff 10, `feedsSync: false`); previously only WHOOP4 ran it (the handler keyed on frame[6]).
-    /// `dataRangeNewestUnix`/`dataRangeOldestUnix` SCAN the frame (offset-agnostic), so they work on either
-    /// family; only pagesBehind uses cmdOff.
-    ///
-    /// `feedsSync` gates the SYNC-affecting side-effects (strapNewestTs liveness watchdog, #547 backfill
-    /// session window, LiveState range) — WHOOP4 only for now. The 5/MG path passes `false`: it LOGS the
-    /// dump/backlog/newest/oldest/clock-drift (so a strap log can VALIDATE the decode) but leaves sync
-    /// UNCHANGED, so 5/MG behaviour is byte-identical to before + the new diagnostic lines. Flip the 5/MG call
-    /// to `feedsSync: true` once a real 5.0/MG strap confirms the newest/oldest decode is correct.
+    /// Use the validated 5/MG newest-page field. Only WHOOP 4 uses the older byte scan.
     private func handleDataRangeResponse(_ frame: [UInt8], cmdOff: Int, feedsSync: Bool) {
         // #451: the decoded "newest" can latch a stale/wrong-epoch field (claypilat saw 2024 when the real
         // newest was 2026). To tell a genuinely-stale strap apart from a frame-alignment bug in
@@ -7284,7 +7271,10 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         // unconditionally, even if decode returns nil) so the field offsets are inspectable from a strap log.
         let hex = frame.map { String(format: "%02x", $0) }.joined()
         log("Get Data Range raw frame (#451 — for offset analysis): \(hex)")
-        // #689: ring-buffer page backlog, DIAGNOSTIC ONLY — never gates sync/backfill.
+        // On 5/MG a PENDING acknowledgement or unknown layout must not gate history.
+        if cmdOff == 10 {
+            guard frame.count >= 82, frame[cmdOff + 2] == 1, frame[cmdOff + 3] == 1 else { return }
+        }
         // BOTH branches log, deliberately. Until #818 the offsets were two bytes early, so ring capacity
         // always read 0, the `t > 0` guard rejected every real frame, and this logged NOTHING — a strap
         // log was indistinguishable from one where the strap never answered, which is why a broken decode
@@ -7298,7 +7288,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
         // SUCCESS frame still logs its failure loudly, which is the case the paragraph above protects.
         if !DataRange.isPendingResponse(frame, cmdOff: cmdOff) {
             if let pages = DataRange.pagesBehind(from: frame, cmdOff: cmdOff) {
-                log("Strap backlog pages behind: \(pages) (#689 — GET_DATA_RANGE ring backlog, diagnostic only)")
+                log("Strap backlog pages behind: \(pages) (#689 — GET_DATA_RANGE ring backlog)")
                 // #815: confirmed on both WHOOP 4.0 and 5.0/MG, so bank it unconditionally. The Today sync
                 // chip reads this while backfilling is true. Twin of the Android FrameRouter branch.
                 state.pagesBehindAtConnect = Int(pages)
@@ -7314,10 +7304,6 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             ? DataRange.pageClockNewestUnix(from: frame, cmdOff: cmdOff)
             : BLEManager.dataRangeNewestUnix(from: frame)
         if let newest = newestRead {
-            // #695: the sync-affecting side-effects (strapNewestTs, backfill window, LiveState range) only
-            // apply when feedsSync — WHOOP4 today. The 5/MG path passes feedsSync=false: it LOGS the newest/
-            // oldest/backlog (so a strap log validates the decode) but leaves sync UNCHANGED until confirmed
-            // on hardware, so 5/MG behaviour is byte-identical to before + the new diagnostic lines.
             if feedsSync { strapNewestTs = newest }   // feeds the liveness watchdog
             // #928: flag an implausibly FUTURE "newest" (strap clock set ahead) right where it lands, so a
             // Test Centre export shows WHY auto-continue refused to trust the range.
@@ -7334,7 +7320,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             d.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime, .withSpaceBetweenDateAndTime]
             log("Strap newest banked record: \(d.string(from: Date(timeIntervalSince1970: TimeInterval(newest)))) (from data range)")
             // Also surface the OLDEST banked record so one connect shows the full backlog SPAN (#364).
-            let oldest = BLEManager.dataRangeOldestUnix(from: frame)
+            let oldest = cmdOff == 10 ? nil : BLEManager.dataRangeOldestUnix(from: frame)
             if let oldest, oldest < newest {
                 if feedsSync { backfiller?.sessionOldestUnix = oldest }   // #547: closes the session-relative window
                 let spanDays = (newest - oldest) / 86_400
@@ -7361,7 +7347,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
             // #1164: recompute the "strap has banked records newer than our frontier" flag so the Today
             // Rest card can show "Pending sync" right after connect (before the first offload starts),
             // not only after an offload completes. The frontier read is async; the flag settles a beat
-            // after the range lands. feedsSync only (5/MG sync is unconfirmed — leave it untouched).
+            // after the range lands.
             if feedsSync {
                 let newestForPending = newest
                 Task { @MainActor in

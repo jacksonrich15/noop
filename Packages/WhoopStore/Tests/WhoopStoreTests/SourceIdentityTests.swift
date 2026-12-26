@@ -16,6 +16,19 @@ final class SourceIdentityTests: XCTestCase {
                      addedAt: 0, lastSeenAt: 0)
     }
 
+    func testDuplicatePeripheralCannotSplitTheActiveNight() {
+        let seed = row("my-whoop", "WHOOP", "abc")
+        var serial = row("whoop-5ABCDE", "WHOOP", "ABC")
+        XCTAssertNil(SourceIdentity.resolve(address: "abc", rows: [seed, serial], currentId: serial.id))
+        serial.status = .active
+        for rows in [[seed, serial], [serial, seed]] {
+            XCTAssertNil(SourceIdentity.resolve(address: "abc", rows: rows, currentId: serial.id))
+            XCTAssertEqual(SourceIdentity.resolve(address: "abc", rows: rows, currentId: seed.id), serial.id)
+        }
+        serial.status = .archived
+        XCTAssertNil(SourceIdentity.resolve(address: "abc", rows: [serial], currentId: seed.id))
+    }
+
     private lazy var ring = row("oura-abc", "Oura", "AA:BB:CC:DD:EE:01")
     private lazy var strap = row("whoop-123", "WHOOP", "AA:BB:CC:DD:EE:02")
 

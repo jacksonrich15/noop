@@ -1,3 +1,5 @@
+> **NOOP Sleep • iPhone fork** — [Setup, changes and test limits](IPHONE-SLEEP.md). Build the `iphone-sleep` branch to get the WHOOP 5 comparison. The upstream downloads below do not include these changes.
+
 <p align="center">
   <img src="docs/assets/logo-v3.png" alt="NOOP" width="72">
 </p>

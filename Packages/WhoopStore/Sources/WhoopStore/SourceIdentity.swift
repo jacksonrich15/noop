@@ -31,11 +31,15 @@ public enum SourceIdentity {
         guard let address, !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
-        guard let row = rows.first(where: {
-            guard let pid = $0.peripheralId else { return false }
-            return pid.caseInsensitiveCompare(address) == .orderedSame
-        }) else { return nil }
-        guard isWhoop(row), row.id != currentId else { return nil }
+        // #2917: the seed row can share an address with the active serial row.
+        // Never let database ordering send the second half of the night to the seed.
+        let matches = rows.filter {
+            $0.status != .archived && isWhoop($0) &&
+                $0.peripheralId?.caseInsensitiveCompare(address) == .orderedSame
+        }
+        let candidate = matches.first { $0.status == .active }
+            ?? (matches.count == 1 ? matches.first : nil)
+        guard let row = candidate, row.id != currentId else { return nil }
         return row.id
     }
 

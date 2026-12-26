@@ -32,9 +32,11 @@ object SourceIdentity {
      */
     fun resolve(address: String?, rows: List<PairedDeviceRow>, currentId: String): String? {
         if (address.isNullOrBlank()) return null
-        val row = rows.firstOrNull { it.peripheralId?.equals(address, ignoreCase = true) == true }
-            ?: return null
-        if (!isWhoop(row) || row.id == currentId) return null
+        val matches = rows.filter {
+            it.status != "archived" && isWhoop(it) && it.peripheralId?.equals(address, ignoreCase = true) == true
+        }
+        val row = matches.firstOrNull { it.status == "active" } ?: matches.singleOrNull() ?: return null
+        if (row.id == currentId) return null
         return row.id
     }
 

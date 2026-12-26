@@ -21,6 +21,13 @@ class SourceIdentityTest {
         sourceKind = "liveBLE", capabilities = "hr", status = "paired", addedAt = 0L, lastSeenAt = 0L,
     )
 
+    @Test fun duplicatePeripheralKeepsActiveNight() {
+        val seed = row("my-whoop", "WHOOP", "abc")
+        val serial = row("whoop-5ABCDE", "WHOOP", "ABC").copy(status = "active")
+        assertNull(SourceIdentity.resolve("abc", listOf(seed, serial), serial.id))
+        assertEquals(serial.id, SourceIdentity.resolve("abc", listOf(seed, serial), seed.id))
+    }
+
     private val ring = row("oura-abc", "Oura", "AA:BB:CC:DD:EE:01")
     private val strap = row("whoop-123", "WHOOP", "AA:BB:CC:DD:EE:02")
 

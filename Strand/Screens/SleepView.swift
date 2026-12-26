@@ -182,6 +182,9 @@ struct SleepView: View {
                             .padding(.horizontal, -16)
                             .padding(.top, -24)
                             .staggeredAppear(index: 0)
+                        #if os(iOS)
+                        WearableSleepCard(selected: heroNight(resolved), groups: navDays, habitual: habitualMidsleepSec)
+                        #endif
                         alarmsEntry
                         // #sleep-layout: the analytical cards render in the user's saved order minus the
                         // hidden set, below the pinned Rest hero. Reordered via the Arrange sheet.
@@ -191,6 +194,9 @@ struct SleepView: View {
                     }
                 } else {
                     emptyState
+                    #if os(iOS)
+                    WearableSleepCard(selected: nil, groups: [], habitual: nil)
+                    #endif
                     alarmsEntry
                 }
             }
