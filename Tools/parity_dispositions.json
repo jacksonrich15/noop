@@ -436,6 +436,78 @@
       "identity_sha256": "6aa52285ae46cf0ae75a690feee01765f9401825b6c9845c146163fdf5b2bb3e",
       "platform": "swift",
       "rationale": "A LOCAL binding inside the private v16 ECG decoder (#2847), not a static constant. The ledger's Swift rule treats any four-space `let` in a file-scope function as a candidate `static let`, which is how it finds file-scope constants without parsing, so a local in a top-level `private func` lands in the inventory. The Kotlin twin's equivalent is a local `val` in its own decodeWhoop5HistoricalV16, which the Kotlin rule never inventories because it matches `const val` only, and a Set-valued or object-valued local cannot be `const` in Kotlin at all. There is nothing to pair and nothing to change in either decoder."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-file",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift",
+      "identity_sha256": "af06155fb9f8bc544fc576971e9370b41c9d3042eb72b7088246a9a431cbd0b8",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::debt/4#1",
+      "identity_sha256": "668a08719dfef1367e2dfb2853a24565825a960edae82eec7a93901104f7955a",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::load/4#1",
+      "identity_sha256": "a26a730ef35e11950b0853b442ce10393e63fb18bfd80f259006450d5765261d",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::median/1#1",
+      "identity_sha256": "76f762a52afeec20776bd29973f5f433cb15dbe34ff89660bbebe9c2dfa20c44",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::night/9#1",
+      "identity_sha256": "4e698731b00f646309c1e009c63e30dcad575ab329cb65c93abf9eb1fed59809",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::performance/3#1",
+      "identity_sha256": "2fe42a15ddc53327f5e3fae1e53828e9d2cbe57e9272e49b4a346475ac5a9f80",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::recovery/4#1",
+      "identity_sha256": "fe7d1f52556b0cce2ea4547d2e81e2c590af0adbaece04c500e485e2c605d772",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::strainMinutes/1#1",
+      "identity_sha256": "bcd5424016e05032f948daa3598512622693dd90fd0bf754e72303a78e9296fe",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/WearableScores.swift::timing/1#1",
+      "identity_sha256": "5c28e2102aee5ea6a8961a9c4f4214aa57b865c426d9d95d0cfc6a543993127a",
+      "platform": "swift",
+      "rationale": "The iPhone-only Sleep comparison in StrandiOS/App/WearableSleepCard.swift displays this model on demand. It never writes the shared score cache or replaces exported metrics."
     }
   ]
 }
