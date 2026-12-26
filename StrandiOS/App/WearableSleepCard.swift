@@ -7,6 +7,7 @@ import WhoopStore
 struct WearableSleepCard: View {
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var profile: ProfileStore
+    @AppStorage("selectedWhoopModel") private var model = WhoopModel.whoop4.rawValue
     let selected: Night?
     let groups: [[CachedSleepSession]]
     let habitual: Int?
@@ -28,7 +29,7 @@ struct WearableSleepCard: View {
     }
 
     var body: some View {
-        if WhoopModel.persisted == .whoop5mg && !repo.activeDeviceIsOura {
+        if model == WhoopModel.whoop5mg.rawValue && !repo.activeDeviceIsOura {
             NoopCard(tint: StrandPalette.restColor) {
                 DisclosureGroup(isExpanded: $expanded) {
                     if expanded {
@@ -99,7 +100,9 @@ struct WearableSleepCard: View {
             } else {
                 Text("Limited daytime data. Sleep need excludes the strain adjustment.")
             }
-            if value.hrOnly || coverage < 80 {
+            if value.coverage == 0 {
+                Text("Based on saved summaries. No raw heart rate readings are available for this night.").font(.callout.bold())
+            } else if value.hrOnly || coverage < 80 {
                 Text("Limited overnight signal. Treat these estimates cautiously.").font(.callout.bold())
             }
         } else {
@@ -145,7 +148,7 @@ struct WearableSleepCard: View {
             let baseline = AnalyticsEngine.Rest.personalizedNeedHours(
                 nightlyHours: previous.suffix(30).compactMap { $0.totalSleepMin.map { $0 / 60 } }, age: age) * 60
             let consistency = accounts[key]?.consistencyPct ?? SleepModel.consistencySeries(
-                days: [], sleeps: Array(nights[0...i].map(\.session)), importedSleep: [:]).latest
+                days: [], sleeps: nights[0...i].map(\.session), importedSleep: [:]).latest
             let hrvs = previous.compactMap(\.avgHrv).filter { $0 > 0 && $0.isFinite }
             let rests = previous.compactMap(\.restingHr).filter { (25...150).contains($0) }.suffix(28)
             var load: WearableScores.Load?

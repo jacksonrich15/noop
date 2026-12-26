@@ -82,7 +82,7 @@ public enum WearableScores {
     public static func night(asleep: Double, baseline: Double, debtMinutes: Double, nap: Double,
                              strain: Double?, consistency: Double?, previous: [Double], hrv: Double?,
                              number: Int) -> NightScore? {
-        let need = baseline + debtMinutes + (strain.map(strainMinutes) ?? 0) - max(0, nap)
+        let need = baseline + debtMinutes + (strain.map { strainMinutes($0) } ?? 0) - max(0, nap)
         guard let score = performance(asleep: asleep, need: need, consistency: consistency) else { return nil }
         let next = debt(need: need, asleep: asleep, score: score, night: number)
         let recoveryScore = hrv.flatMap { recovery(previous: previous, hrv: $0, sleep: score, consistency: consistency) }
